@@ -71,18 +71,23 @@ WPA_autoplot <- function (assay_type = "Treatment", #this is where you put in wh
                                  "Bacteria" = c(), "Strain" = c(), "Treatment" = c(),
                                  "Temperature" = c())
       for (file in assay_files) {
-        new_assay_csv <- as.data.frame(read.csv(file, header = F))
+        new_assay_csv <- as.data.frame(read.csv(file, header = F, fileEncoding = "UTF-8"))
         # get the experimental info (worm strain, bacteria, treatment, researchers running the experiment)
+        # Initialize strain variable to avoid "object not found" error
+        strain <- "No strain input"
+        
         for (row_ in 1:nrow(new_assay_csv)){
-          if (sum(grepl("Strain", new_assay_csv[row_,1:10]))){
-            strain <- new_assay_csv[row_, (grep("Strain", new_assay_csv[row_,1:10])+1)] #[row,col] in R
+          if (sum(grepl("Strain", new_assay_csv[row_,1:10], ignore.case = TRUE))){
+            strain_col <- grep("Strain", new_assay_csv[row_,1:10], ignore.case = TRUE)
+            strain <- new_assay_csv[row_, (strain_col + 1)] #[row,col] in R
             
             i=1
-            while (is.na(strain)) {
-              strain <- new_assay_csv[row_, (grep("Strain", new_assay_csv[row_,1:10])+1+i)]
+            while (is.na(strain) || strain == "") {
+              strain <- new_assay_csv[row_, (strain_col + 1 + i)]
               i <- i + 1
               if (i > 50) {
                 strain <- "No strain input"
+                break
               }
             }
             
@@ -96,26 +101,40 @@ WPA_autoplot <- function (assay_type = "Treatment", #this is where you put in wh
             break
           }
         }
+        # Initialize bacteria variable to avoid "object not found" error
+        bacteria <- "No bacteria input"
+        
         for (row_ in 1:nrow(new_assay_csv)){
-          if (sum(grepl("Bacteria", new_assay_csv[row_,]))){
-            bacteria <- new_assay_csv[row_, (grep("Bacteria", new_assay_csv[row_,])+1)] #[row,col] in R
+          if (sum(grepl("Bacteria", new_assay_csv[row_,], ignore.case = TRUE))){
+            bacteria_col <- grep("Bacteria", new_assay_csv[row_,], ignore.case = TRUE)
+            bacteria <- new_assay_csv[row_, (bacteria_col + 1)] #[row,col] in R
             i=1
-            while (is.na(bacteria)) {
-              bacteria <- new_assay_csv[row_, (grep("Bacteria", new_assay_csv[row_,])+1+i)]
+            while (is.na(bacteria) || bacteria == "") {
+              bacteria <- new_assay_csv[row_, (bacteria_col + 1 + i)]
               i <- i + 1
               if (i > 50) {
                 bacteria <- "No bacteria input"
+                break
               }
             }
             break
           }
         }
+        # Initialize treatment variable to avoid "object not found" error
+        treatment <- "No treatment input"
+        
         for (row_ in 1:nrow(new_assay_csv)){
-          if (sum(grepl("Treatment", new_assay_csv[row_,]))){
-            treatment <- new_assay_csv[row_, (grep("Treatment", new_assay_csv[row_,])+1)] #[row,col] in R
+          if (sum(grepl("Treatment", new_assay_csv[row_,], ignore.case = TRUE))){
+            treatment_col <- grep("Treatment", new_assay_csv[row_,], ignore.case = TRUE)
+            treatment <- new_assay_csv[row_, (treatment_col + 1)] #[row,col] in R
             i=1
-            if (is.na(treatment)) {
-              treatment <- "No treatment input"
+            while (is.na(treatment) || treatment == "") {
+              treatment <- new_assay_csv[row_, (treatment_col + 1 + i)]
+              i <- i + 1
+              if (i > 50) {
+                treatment <- "No treatment input"
+                break
+              }
             }
             break
           }
@@ -206,47 +225,53 @@ WPA_autoplot <- function (assay_type = "Treatment", #this is where you put in wh
       
       for (condition in unique(data_summary$label_)){
         data_summary_ <- data_summary[data_summary$label_ == condition,]
-        for (hour_ in data_summary_$Hour){
+        # Use unique hours to avoid duplicate processing
+        for (hour_ in unique(data_summary_$Hour)){
           recorded = FALSE
-          censored <- data_summary_$Censored[data_summary_$Hour == hour_]
-          strain <- data_summary_$Strain[data_summary_$Hour == hour_]
-          treatment<- data_summary_$Treatment[data_summary_$Hour == hour_]
-          bacteria<- data_summary_$Bacteria[data_summary_$Hour == hour_]
-          if (is.na(censored) == FALSE){
-            if (censored > 0){
-              worm_res_ <- data.frame("Hour" = rep(hour_, censored),
-                                      "status" = rep(0, censored),
-                                      "Strain" = rep(strain, censored),
-                                      "Treatment" = rep(treatment, censored),
-                                      "Bacteria" = rep(bacteria, censored))
-              recorded = TRUE
-            } 
-          } else {
+          # Extract values and take first element to ensure scalar (handles any duplicates)
+          censored <- data_summary_$Censored[data_summary_$Hour == hour_][1]
+          strain <- data_summary_$Strain[data_summary_$Hour == hour_][1]
+          treatment<- data_summary_$Treatment[data_summary_$Hour == hour_][1]
+          bacteria<- data_summary_$Bacteria[data_summary_$Hour == hour_][1]
+          
+          # Ensure censored is a scalar value, default to 0 if NA
+          if (is.na(censored)) {
             censored <- 0
           }
           
-          paralyzed <- data_summary_$Paralyzed[data_summary_$Hour == hour_]
-          if (is.na(paralyzed) == FALSE){
-            if (paralyzed > 0){
-              
-              if (recorded == TRUE) {
-                worm_res_paralyzed <- data.frame("Hour" = rep(hour_, paralyzed),
-                                        "status" = rep(1, paralyzed),
-                                        "Strain" = rep(strain, paralyzed),
-                                        "Treatment" = rep(treatment, paralyzed),
-                                        "Bacteria" = rep(bacteria, paralyzed))
-                worm_res_ <- rbind(worm_res_, worm_res_paralyzed)
-              } else {
-                worm_res_ <- data.frame("Hour" = rep(hour_, paralyzed),
-                                        "status" = rep(1, paralyzed),
-                                        "Strain" = rep(strain, paralyzed),
-                                        "Treatment" = rep(treatment, paralyzed),
-                                        "Bacteria" = rep(bacteria, paralyzed))
-              }
-              recorded = TRUE
-            }
-          } else {
+          if (censored > 0){
+            worm_res_ <- data.frame("Hour" = rep(hour_, censored),
+                                    "status" = rep(0, censored),
+                                    "Strain" = rep(strain, censored),
+                                    "Treatment" = rep(treatment, censored),
+                                    "Bacteria" = rep(bacteria, censored))
+            recorded = TRUE
+          }
+          
+          # Extract paralyzed and take first element to ensure scalar
+          paralyzed <- data_summary_$Paralyzed[data_summary_$Hour == hour_][1]
+          
+          # Ensure paralyzed is a scalar value, default to 0 if NA
+          if (is.na(paralyzed)) {
             paralyzed <- 0
+          }
+          
+          if (paralyzed > 0){
+            if (recorded == TRUE) {
+              worm_res_paralyzed <- data.frame("Hour" = rep(hour_, paralyzed),
+                                      "status" = rep(1, paralyzed),
+                                      "Strain" = rep(strain, paralyzed),
+                                      "Treatment" = rep(treatment, paralyzed),
+                                      "Bacteria" = rep(bacteria, paralyzed))
+              worm_res_ <- rbind(worm_res_, worm_res_paralyzed)
+            } else {
+              worm_res_ <- data.frame("Hour" = rep(hour_, paralyzed),
+                                      "status" = rep(1, paralyzed),
+                                      "Strain" = rep(strain, paralyzed),
+                                      "Treatment" = rep(treatment, paralyzed),
+                                      "Bacteria" = rep(bacteria, paralyzed))
+            }
+            recorded = TRUE
           }
           
           if (recorded) {

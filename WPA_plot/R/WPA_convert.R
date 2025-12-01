@@ -33,7 +33,8 @@ WPA_convert <- function(input_file,
   for (i in 2:ncol(hours_row)) {
     if (!is.na(hours_row[i]) && grepl("hours", hours_row[i], ignore.case = TRUE)) {
       hour_value <- as.numeric(gsub(" hours", "", as.character(hours_row[i])))
-      if (!is.na(hour_value) && hour_value >= 0) {
+      # Exclude invalid time points (0, negative, or NA values)
+      if (!is.na(hour_value) && hour_value > 0) {
         time_points <- c(time_points, hour_value)
         time_block_starts <- c(time_block_starts, i)
       }
@@ -132,24 +133,24 @@ WPA_convert <- function(input_file,
     colnames(metadata_rows) <- colnames(output_data)
     
     # Row 1: Lifespan Number and Description
-    metadata_rows[1, 1] <- "Lifespan Number →"
+    metadata_rows[1, 1] <- "Lifespan Number"
     metadata_rows[1, 20] <- "Lifespan Description:"
     
     # Row 2: Worm Strain and Date Eggs Picked and Temp
-    metadata_rows[2, 2] <- "Worm Strain →"
+    metadata_rows[2, 2] <- "Strain"
     metadata_rows[2, 3] <- worm_strain
-    metadata_rows[2, 6] <- "Date Eggs Picked →"
-    metadata_rows[2, 13] <- "Temp →"
+    metadata_rows[2, 6] <- "Date Eggs Picked"
+    metadata_rows[2, 13] <- "Temp"
     
     # Row 3: Bacteria and Date FUDR Added and Color
-    metadata_rows[3, 2] <- "Bacteria →"
+    metadata_rows[3, 2] <- "Bacteria"
     metadata_rows[3, 3] <- bacteria
-    metadata_rows[3, 6] <- "Date FUDR Added →"
+    metadata_rows[3, 6] <- "Date FUDR Added"
     metadata_rows[3, 7] <- shift_datetime
-    metadata_rows[3, 13] <- "Color →"
+    metadata_rows[3, 13] <- "Color"
     
     # Row 4: Treatment
-    metadata_rows[4, 2] <- "Treatment →"
+    metadata_rows[4, 2] <- "Treatment"
     metadata_rows[4, 3] <- condition
     
     # Row 5: Date
@@ -171,8 +172,8 @@ WPA_convert <- function(input_file,
                              gsub("[^A-Za-z0-9]", "", condition), ".csv")
     output_path <- file.path(output_dir, output_filename)
     
-    # Write output
-    write.csv(final_output, output_path, row.names = FALSE, na = "")
+    # Write output with UTF-8 encoding for cross-platform compatibility
+    write.csv(final_output, output_path, row.names = FALSE, na = "", fileEncoding = "UTF-8")
     cat("Created:", output_path, "\n")
   }
   
