@@ -67,11 +67,13 @@ WPA_convert <- function(input_file,
       block_start <- time_block_starts[t_idx]
       
       # Column offsets within each block
-      condition_col <- block_start - 1  # Condition is 1 column before the hour column
-      plate_col <- block_start           # Plate-Number is at the hour column
-      non_paralyzed_col <- block_start + 2  # Non-Paralyzed is 2 columns after
-      new_paralyzed_col <- block_start + 3  # New-Paralyzed is 3 columns after
-      crawled_off_col <- block_start + 5    # Crawled-Off is 5 columns after
+      # In row 2, "XX hours" appears at block_start
+      # In row 4 and data rows, that same column has "Condition"
+      condition_col <- block_start          # Condition is at the hour marker column
+      plate_col <- block_start + 1          # Plate-Number is 1 column after
+      non_paralyzed_col <- block_start + 3  # Non-Paralyzed is 3 columns after
+      new_paralyzed_col <- block_start + 4  # New-Paralyzed is 4 columns after
+      crawled_off_col <- block_start + 6    # Crawled-Off is 6 columns after
       
       # Get rows for this condition
       for (row_idx in 1:nrow(all_data)) {

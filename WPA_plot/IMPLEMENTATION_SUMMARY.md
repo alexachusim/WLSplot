@@ -117,18 +117,23 @@ Created a complete paralysis assay analysis package (WPA_plot) that adapts WLSpl
 
 ### Column Offsets in Raw Data
 
-Each time block has this structure:
+**IMPORTANT:** In row 2, "XX hours" appears at position N (the `block_start`).
+In row 4 and data rows, that same column N contains "Condition".
+
+Each time block has this structure (relative to `block_start`):
 ```
-Col N-1: Condition
-Col N:   Plate-Number (hour column marker)
-Col N+1: Total-Worms (ignored)
-Col N+2: Non-Paralyzed
-Col N+3: New-Paralyzed ← **THIS IS WHAT WE USE**
-Col N+4: Total-Paralyzed (ignored)
-Col N+5: Crawled-Off
-Col N+6: Other
-Col N+7: Offspring-Count (ignored)
+Col block_start+0: Condition (at the hour marker position)
+Col block_start+1: Plate-Number
+Col block_start+2: Total-Worms (ignored)
+Col block_start+3: Non-Paralyzed
+Col block_start+4: New-Paralyzed ← **THIS IS WHAT WE USE**
+Col block_start+5: Total-Paralyzed (ignored)
+Col block_start+6: Crawled-Off
+Col block_start+7: Other
+Col block_start+8: Offspring-Count (ignored)
 ```
+
+**Bug Fix (v1.1):** Original implementation had all offsets wrong by 1, resulting in empty converted files. Corrected in commit fixing column offset calculations.
 
 ## How to Use
 
@@ -183,6 +188,34 @@ WPA_convert(
 Expected output: 5 CSV files (one for each condition: DMSO, mupi-0.6, mupi-0.8, mupi-1.0, mupi-1.2)
 
 ## Notes
+
+### Critical Usage Note: assay_directories Parameter
+
+**By default,** `WPA_autoplot()` looks for **subdirectories** containing CSV files, not files in the current directory. This is inherited from the original WLS_autoplot behavior.
+
+**If your CSV files are in the current directory**, you MUST specify:
+```r
+WPA_autoplot(assay_type = "Treatment", assay_directories = c("."), ...)
+```
+
+**Directory structure examples:**
+
+Option A - Files in current directory (requires `assay_directories = c(".")`):
+```
+WPA_test/
+  ├── WPA-date_file_DMSO.csv
+  ├── WPA-date_file_mupi06.csv
+  └── ...
+```
+
+Option B - Files in subdirectories (default behavior works):
+```
+Analysis/
+  └── Experiment1/
+      ├── WPA-date_file_DMSO.csv
+      ├── WPA-date_file_mupi06.csv
+      └── ...
+```
 
 ### Event Type Mapping
 - **Non-paralyzed** → equivalent to "Alive" in lifespan

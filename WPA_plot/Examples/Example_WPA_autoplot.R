@@ -4,9 +4,9 @@
 # 1. Convert raw paralysis data to WPA format using WPA_convert()
 # 2. Plot the converted data using WPA_autoplot()
 
-# Load the WPA functions
-source("../R/WPA_convert.R")
-source("../R/WPA_autoplot.R")
+# Load the WPA functions, WPA_convert.R and WPA_autoplot.R
+source("/Users/alexachusim/Documents.local/GitHub/WLSplot/WPA_plot/R/WPA_convert.R")
+source("/Users/alexachusim/Documents.local/GitHub/WLSplot/WPA_plot/R/WPA_autoplot.R")
 
 # Install required packages if not already installed
 # install.packages(c("ggplot2", "svglite", "RColorBrewer", "survival", "ggExtra", "ggtext", "ggfortify", "plyr", "markdown"))
@@ -26,19 +26,19 @@ library(scales)
 # STEP 1: Convert raw paralysis data to WPA format
 # ------------------------------------------------
 # Specify the path to your raw paralysis data file
-input_file <- "path/to/your/Paralysis_Data.csv"
-output_dir <- "path/to/output/directory"
+input_file <- "/Users/alexachusim/Downloads/Mupi Paralysis Pilot 110725 Data Collection Attempt 2.csv"
+output_dir <- "/Users/alexachusim/Downloads/WPA_test"
 
 # Optional: specify worm strain and bacteria if known
-worm_strain <- ""  # Leave blank to fill in manually later
-bacteria <- ""     # Leave blank to fill in manually later
+worm_strain <- "IDK"  # Leave blank to fill in manually later
+bacteria <- "IDK"     # Leave blank to fill in manually later
 
 # Run the conversion
 # This will create separate CSV files for each condition (DMSO, mupi-0.6, etc.)
-# WPA_convert(input_file = input_file, 
-#             output_dir = output_dir,
-#             worm_strain = worm_strain,
-#             bacteria = bacteria)
+WPA_convert(input_file = input_file, 
+           output_dir = output_dir,
+           worm_strain = worm_strain,
+           bacteria = bacteria)
 
 # STEP 2: Plot the converted data
 # --------------------------------
@@ -46,14 +46,29 @@ bacteria <- ""     # Leave blank to fill in manually later
 # and run WPA_autoplot() from that directory
 
 # Set working directory to where your converted CSV files are located
-# setwd("path/to/converted/csv/files")
+setwd("/Users/alexachusim/Downloads/WPA_test")
+
+# Verify files are present
+cat("CSV files in current directory:\n")
+print(list.files(pattern = "*.csv"))
 
 # Run the plotting function
-WPA_autoplot(assay_type = "Treatment",  # Options: "Treatment", "Drug", or "Genotype"
-             plot_individual_assays_to_control = TRUE,  # Set to FALSE if you only want the combined plot
-             Vehicle = c("DMSO", "Vehicle"),  # Control condition for statistics
-             document_researchers = TRUE,  # Include researcher names in caption
-             Temperature = FALSE)  # Set to TRUE if you want to include temperature in caption
+# CRITICAL: If CSV files are in the CURRENT directory (not subdirectories),
+# you MUST specify assay_directories = c(".")
+WPA_autoplot(
+  assay_type = "Treatment",  # Options: "Treatment", "Drug", or "Genotype"
+  assay_directories = c("."),  # IMPORTANT: Use "." for current directory!
+  plot_individual_assays_to_control = TRUE,  # Set to FALSE if you only want the combined plot
+  Vehicle = "DMSO",  # Control condition for statistics
+  document_researchers = FALSE,  # Set to TRUE to include researcher names in caption
+  Temperature = FALSE  # Set to TRUE if you want to include temperature in caption
+)
+
+# After running, check what was created:
+cat("\nPlots created:\n")
+print(list.files("plots"))
+cat("\nStats created:\n")
+print(list.files("stats"))
 
 # The function will create:
 # - A "plots" directory with SVG files

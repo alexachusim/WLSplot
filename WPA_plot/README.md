@@ -63,14 +63,21 @@ library(scales)
 setwd("path/to/converted/files")
 
 # Create plots
+# IMPORTANT: If CSV files are in the current directory, use assay_directories = c(".")
 WPA_autoplot(
   assay_type = "Treatment",  # or "Drug", "Genotype"
+  assay_directories = c("."),  # Use "." for current directory, or specify subdirectories
   plot_individual_assays_to_control = TRUE,
-  Vehicle = c("DMSO", "Vehicle"),  # Control condition
-  document_researchers = TRUE,
+  Vehicle = "DMSO",  # Control condition (can be c("DMSO", "Vehicle") for multiple)
+  document_researchers = FALSE,
   Temperature = FALSE
 )
 ```
+
+**Note:** The `assay_directories` parameter is critical:
+- Use `c(".")` if CSV files are in the current working directory
+- Use `c("Experiment1", "Experiment2")` if files are in subdirectories
+- Defaults to all subdirectories (excluding "plots" and "stats")
 
 ## Output
 
@@ -139,28 +146,34 @@ Creates paralysis survival curves with statistics.
 source("WPA_plot/R/WPA_convert.R")
 WPA_convert(
   input_file = "~/Downloads/Mupi_Paralysis_Data.csv",
-  output_dir = "~/paralysis_analysis"
+  output_dir = "~/Downloads/WPA_analysis",
+  worm_strain = "",
+  bacteria = ""
 )
 
-# 2. Create directory structure
-# Move converted CSV files into a subdirectory, e.g., "Mupi_Experiment/"
+# 2. Set working directory to where CSV files are
+setwd("~/Downloads/WPA_analysis")
 
-# 3. Plot
+# 3. Load libraries and plot
 source("WPA_plot/R/WPA_autoplot.R")
 library(ggplot2)
 library(svglite)
 library(RColorBrewer)
 library(survival)
+library(ggfortify)
+library(ggtext)
 library(scales)
 
-setwd("~/paralysis_analysis")
-
+# IMPORTANT: Since CSV files are in current directory, use assay_directories = c(".")
 WPA_autoplot(
   assay_type = "Treatment",
+  assay_directories = c("."),  # Critical for current directory!
   Vehicle = "DMSO"
 )
 
 # 4. Find your plots in plots/ directory and stats in stats/ directory
+list.files("plots")
+list.files("stats")
 ```
 
 ## Blank Template
@@ -188,21 +201,48 @@ Mariner, BL; Peterson, J; Taylor, JC; Achusim, AT; McCormick, MA (2023). Easy *C
 
 ### Common Issues
 
-1. **"Error: Cannot find control"**
-   - Make sure your control condition name matches the `Vehicle` parameter
+1. **No plots created - `character(0)` result**
+   - **Most common issue:** You forgot to specify `assay_directories = c(".")`
+   - The function looks for subdirectories by default, not files in the current directory
+   - **Solution:** Add `assay_directories = c(".")` to your `WPA_autoplot()` call
+   
+   ```r
+   # Wrong - will not find files in current directory:
+   WPA_autoplot(assay_type = "Treatment", Vehicle = "DMSO")
+   
+   # Correct - finds files in current directory:
+   WPA_autoplot(assay_type = "Treatment", assay_directories = c("."), Vehicle = "DMSO")
+   ```
+
+2. **Converted files are empty (only headers, no data)**
+   - This was a bug in early versions - make sure you have the latest `WPA_convert.R`
+   - The column offsets were corrected to properly extract data from the raw file
+   - Re-run the conversion with the updated script
+
+3. **"Error: Cannot find control"**
+   - Make sure your control condition name matches the `Vehicle` parameter exactly
    - Check for typos or extra spaces in condition names
+   - Condition names are case-sensitive (e.g., "DMSO" ≠ "dmso")
 
-2. **"No CSV files found"**
-   - Ensure you're in the correct working directory
-   - Check that CSV files are not in "plots" or "stats" subdirectories
+4. **"cannot open file" error when sourcing R files**
+   - Set your working directory first: `setwd("path/to/directory")`
+   - Or use absolute paths: `source("/full/path/to/WPA_convert.R")`
+   - In RStudio: Session → Set Working Directory → To Source File Location
 
-3. **Missing data points**
-   - Verify the conversion step completed successfully
+5. **"No CSV files found"**
+   - Verify you're in the correct working directory: `getwd()`
+   - List files to check: `list.files(pattern = "*.csv")`
+   - Make sure CSV files are not in "plots" or "stats" subdirectories
+
+6. **Missing data points in converted files**
+   - Verify the conversion step completed successfully (check console output)
    - Check that time points have valid hour values (>= 0)
+   - Look for "Found X time points" message in console
 
-4. **Plot doesn't show significance**
-   - Log-rank p-value may be > 0.05
-   - Check stats/ directory for actual p-values
+7. **Plot doesn't show significance stars**
+   - Log-rank p-value may be > 0.05 (not significant)
+   - Check `stats/` directory for actual p-values
+   - Verify control condition has enough sample size
 
 ## Contact
 
